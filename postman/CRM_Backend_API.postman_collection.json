@@ -1,0 +1,619 @@
+{
+  "info": {
+    "_postman_id": "crm-backend-major-project-api-v1",
+    "name": "Artha. — Client & Revenue Ledger REST API",
+    "description": "REST API collection for Artha. Client & Revenue Ledger. Covers JWT authentication, client CRUD, search/filtering, interaction timelines, INR invoicing, and owner-only sales summary aggregation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "owner_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staff_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "interactionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        },
+        "description": "Check if API service and database connectivity are healthy."
+      }
+    },
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "Login as Owner (Rajesh Sharma)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('owner_token', res.data.token);",
+                  "    console.log('Saved owner_token to collection variables');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@crm.com\",\n  \"password\": \"Owner@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Authenticates as Owner. The test script automatically captures the JWT into the collection variable 'owner_token'."
+          }
+        },
+        {
+          "name": "Login as Staff (Priya Patel)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('staff_token', res.data.token);",
+                  "    console.log('Saved staff_token to collection variables');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya.staff@crm.com\",\n  \"password\": \"Staff@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Authenticates as Staff. The test script automatically captures the JWT into the collection variable 'staff_token'."
+          }
+        },
+        {
+          "name": "Register New Staff User (Amit Verma)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Amit Verma\",\n  \"email\": \"amit.staff@crm.com\",\n  \"password\": \"Staff@123\",\n  \"role\": \"staff\",\n  \"phone\": \"+91 98334 56789\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "profile"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Customers",
+      "item": [
+        {
+          "name": "Get All Customers (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.customers && res.data.customers.length > 0) {",
+                  "    pm.collectionVariables.set('customerId', res.data.customers[0]._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Customers by Name / Company / Email (e.g. Bharat)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?search=Bharat",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "search", "value": "Bharat" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Customers by Tag (e.g. VIP)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?tag=VIP",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "tag", "value": "VIP" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Customers by Status (e.g. active)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?status=active",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "status", "value": "active" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by Last Contact Date Range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?minLastContactDate=2026-01-01&sort=lastContactDate:desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "minLastContactDate", "value": "2026-01-01" },
+                { "key": "sort", "value": "lastContactDate:desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sort Customers by Total Spent (Highest First)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?sort=totalSpent:desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"],
+              "query": [
+                { "key": "sort", "value": "totalSpent:desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Customer Stats (Status & Tag Breakdown)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/stats/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "stats", "summary"]
+            }
+          }
+        },
+        {
+          "name": "Create New Customer (Indian Enterprise)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Himalaya Wellness Corp\",\n  \"email\": \"orders@himalayawellness.in\",\n  \"phone\": \"+91 94120 55667\",\n  \"company\": \"Himalaya Wellness Group (Dehradun)\",\n  \"tags\": [\"Wholesale\", \"Healthcare\", \"Ayurveda\"],\n  \"status\": \"lead\",\n  \"notes\": \"Met at Ayush Wellness Expo 2026. Interested in bulk eco packaging.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers"]
+            }
+          }
+        },
+        {
+          "name": "Get Single Customer Details (with interactions & purchases)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Customer Record",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"tags\": [\"VIP\", \"Wholesale\", \"Key-Account\"],\n  \"notes\": \"Upgraded to active key account following GST contract signing.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Customer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Interactions",
+      "item": [
+        {
+          "name": "Log Interaction for Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.interaction) {",
+                  "    pm.collectionVariables.set('interactionId', res.data.interaction._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"meeting\",\n  \"summary\": \"Annual GST Contract Renewal & Expansion Checkpoint\",\n  \"details\": \"Discussed transit timetable for Bhiwandi distribution hub. 20% volume growth agreed.\",\n  \"outcome\": \"successful\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/interactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}", "interactions"]
+            },
+            "description": "Logs an interaction for the specified customer. Automatically updates the customer's lastContactDate via Mongoose post-save hook."
+          }
+        },
+        {
+          "name": "Get Customer Interactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/interactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}", "interactions"]
+            }
+          }
+        },
+        {
+          "name": "Delete Interaction",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/interactions/{{interactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["interactions", "{{interactionId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Purchases",
+      "item": [
+        {
+          "name": "Record Customer Purchase (In Rupees ₹)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 125000,\n  \"items\": [\n    {\n      \"name\": \"Fleet GPS Gateway Sensors (Pack of 25)\",\n      \"quantity\": 25,\n      \"unitPrice\": 5000\n    }\n  ],\n  \"paymentMethod\": \"upi\",\n  \"paymentStatus\": \"paid\",\n  \"notes\": \"Settled via UPI / HDFC Bank transaction ID verified.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/purchases",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}", "purchases"]
+            }
+          }
+        },
+        {
+          "name": "Get Purchases for Customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/purchases",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "{{customerId}}", "purchases"]
+            }
+          }
+        },
+        {
+          "name": "Get All Purchases (Company Wide)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/purchases?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["purchases"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Sales Summary (Owner Only)",
+      "item": [
+        {
+          "name": "Get Sales Summary (As Owner -> 200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales-summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["sales-summary"]
+            },
+            "description": "Authorized request: Owner gets full company metrics, per-customer aggregation totals (in INR ₹), monthly trends, and payment method breakdowns."
+          }
+        },
+        {
+          "name": "Get Sales Summary (As Staff -> 403 Forbidden RBAC Test)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales-summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["sales-summary"]
+            },
+            "description": "RBAC Verification: Staff access must be rejected with HTTP 403 Forbidden with message indicating only 'owner' role is permitted."
+          }
+        },
+        {
+          "name": "Get Sales Summary with Date Range Filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales-summary?startDate=2026-01-01&endDate=2026-12-31&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["sales-summary"],
+              "query": [
+                { "key": "startDate", "value": "2026-01-01" },
+                { "key": "endDate", "value": "2026-12-31" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
