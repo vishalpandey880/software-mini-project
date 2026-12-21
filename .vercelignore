@@ -1,0 +1,8 @@
+.env
+.env.*
+client/.env
+client/.env.*
+.git
+node_modules
+client/node_modules
+Small_Business_CRM_Major_Project_Report.docx

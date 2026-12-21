@@ -1,8 +1,10 @@
 const dotenv = require('dotenv');
 const path = require('path');
 
-// Load .env locally (cloud platforms like Vercel inject process.env directly)
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Load .env locally only (never inside Vercel serverless runtime)
+if (!process.env.VERCEL) {
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+}
 
 const config = {
   NODE_ENV: process.env.NODE_ENV || 'development',
